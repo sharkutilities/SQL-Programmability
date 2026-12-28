@@ -8,14 +8,20 @@ indexes, and an internal PostgreSQL function to get the table size.
 SELECT
 	*
 	, pg_size_pretty(pg_total_relation_size(
-        schemaname || '.' || tablename
+        FORMAT('%I.%I', schemaname, tablename)
     )) AS tablesize
+	, (XPATH(
+		'/row/record_count/text()',
+		QUERY_TO_XML(FORMAT(
+			'SELECT COUNT(*) AS record_count FROM %I.%I', schemaname, tablename
+		), FALSE, TRUE, '')
+	))[1]::TEXT::BIGINT AS record_count
 FROM pg_tables WHERE schemaname NOT IN (
     'pg_catalog', 'information_schema', 'cron', '_timescaledb_cache',
 	'_timescaledb_catalog', '_timescaledb_config', '_timescaledb_functions',
 	'_timescaledb_internal', 'timescaledb_experimental', 'timescaledb_information'
 )
-ORDER BY pg_total_relation_size(schemaname || '.' || tablename) DESC
+ORDER BY pg_total_relation_size(FORMAT('%I.%I', schemaname, tablename)) DESC
 
 /********************************************************************
 Query for HyperTable (https://github.com/timescale/timescaledb) Size
